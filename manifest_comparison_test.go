@@ -1,6 +1,7 @@
 package main
 
 import (
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -42,7 +43,7 @@ func setupTestManifests() (oldManifest *Manifest, newManifest *Manifest) {
 
 func TestManifestComparison(t *testing.T) {
 	oldManifest, newManifest := setupTestManifests()
-	comparison := CompareManifests(oldManifest, newManifest)
+	comparison := CompareManifests(oldManifest, newManifest, &Config{})
 
 	assert.ElementsMatch(t, comparison.UnchangedPaths, []string{"not_changed", "touched"})
 	assert.ElementsMatch(t, comparison.DeletedPaths, []string{"deleted"})
@@ -52,9 +53,27 @@ func TestManifestComparison(t *testing.T) {
 	assert.ElementsMatch(t, comparison.RenamedPaths, []RenamedPath{{OldPath: "renamedOld", NewPath: "renamedNew"}})
 }
 
+func TestManifestComparisonKeepsDeletionsOutsideExclusions(t *testing.T) {
+	config := DefaultConfig()
+	config.ExcludedPrefixes = []string{"files/cache"}
+	sibling := filepath.Join("files", "cache-old", "item")
+	other := filepath.Join("elsewhere", "files", "cache", "item")
+	old := &Manifest{Entries: map[string]ChecksumRecord{
+		filepath.Join("repo", ".git", "config"): {},
+		filepath.Join("files", "cache", "item"): {},
+		sibling:                                 {},
+		other:                                   {},
+	}}
+
+	comparison := CompareManifests(old, &Manifest{}, config)
+	assert.ElementsMatch(t, []string{sibling, other}, comparison.DeletedPaths)
+	assert.Equal(t, 2, comparison.TotalChecked())
+	assert.Len(t, old.Entries, 4)
+}
+
 func TestSuccess(t *testing.T) {
 	oldManifest, newManifest := setupTestManifests()
-	comparison := CompareManifests(oldManifest, newManifest)
+	comparison := CompareManifests(oldManifest, newManifest, &Config{})
 	assert.False(t, comparison.Success())
 
 	comparison.FlaggedPaths = []string{}
@@ -63,7 +82,7 @@ func TestSuccess(t *testing.T) {
 
 func TestTotalChecked(t *testing.T) {
 	oldManifest, newManifest := setupTestManifests()
-	comparison := CompareManifests(oldManifest, newManifest)
+	comparison := CompareManifests(oldManifest, newManifest, &Config{})
 	assert.Equal(t, 7, comparison.TotalChecked())
 }
 
@@ -83,7 +102,7 @@ func TestManifestComparisonMatchesDuplicateContentOneToOne(t *testing.T) {
 		},
 	}
 
-	comparison := CompareManifests(oldManifest, newManifest)
+	comparison := CompareManifests(oldManifest, newManifest, &Config{})
 
 	assert.Empty(t, comparison.AddedPaths)
 	assert.Empty(t, comparison.DeletedPaths)
@@ -104,7 +123,7 @@ func TestManifestComparisonMatchesDuplicateContentOneToOne(t *testing.T) {
 func TestCaching(t *testing.T) {
 	oldManifest, newManifest := setupTestManifests()
 	comparison := &ManifestComparison{oldManifest: oldManifest, newManifest: newManifest, complete: true}
-	comparison.compare()
+	comparison.compare(&Config{})
 	assert.Empty(t, comparison.UnchangedPaths)
 	assert.Empty(t, comparison.DeletedPaths)
 	assert.Empty(t, comparison.ModifiedPaths)

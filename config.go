@@ -96,6 +96,21 @@ func (c *Config) isIgnoredPath(relPath string) bool {
 	return false
 }
 
+// A manifest lists files, not directories. Check ancestors as well to
+// reproduce the directories the walk would have skipped.
+func (c *Config) isIgnoredManifestPath(path string) bool {
+	for {
+		if c.isIgnoredPath(path) {
+			return true
+		}
+		parent := filepath.Dir(path)
+		if parent == "." || parent == path {
+			return false
+		}
+		path = parent
+	}
+}
+
 func (c *Config) ManifestStorage() *ManifestStorage {
 	if c.manifestStorage == nil {
 		c.manifestStorage = NewManifestStorage(filepath.Join(c.Dir, configStorageDir))

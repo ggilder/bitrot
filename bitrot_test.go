@@ -236,6 +236,29 @@ func (suite *CommandsIntegrationTestSuite) TestScanCommandWithPrefixExclusions()
 	suite.LogContains("Scan validated for")
 }
 
+func (suite *CommandsIntegrationTestSuite) TestScanCommandAddsExclusionsAfterFirstScan() {
+	suite.writeTestFile("keep", "unchanged")
+	suite.writeTestFile("docs/draft", "draft")
+	suite.writeTestFile("docs/cache/nested/copy", "shared content")
+	suite.writeTestFile("snapshots/weekly/old", "snapshot")
+	suite.Require().NoError(suite.scanCommand().Execute(nil))
+	suite.clearLog()
+
+	// An ignored file must not claim a newly added file as a rename.
+	suite.writeTestFile("new", "shared content")
+	err := suite.scanCommand(func(cmd *Scan) {
+		cmd.Exclude = []string{"draft", "cache"}
+		cmd.ExcludePrefix = []string{"snapshots/weekly"}
+	}).Execute(nil)
+	suite.Require().NoError(err)
+
+	suite.LogContains("2 files compared.")
+	suite.LogContains("Added paths: 1\n    new")
+	suite.LogContains("Deleted paths: 0\n")
+	suite.LogContains("Renamed paths: 0\n")
+	suite.LogContains("Scan validated for")
+}
+
 func (suite *CommandsIntegrationTestSuite) TestScanCommandSkipsUnreadableExcludedDirectory() {
 	suite.writeTestFile("keep/me", helloWorldString)
 

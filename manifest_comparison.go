@@ -22,10 +22,10 @@ type RenamedPath struct {
 	NewPath string
 }
 
-// CompareManifests generates a comparison between new and old Manifests.
-func CompareManifests(oldManifest, newManifest *Manifest) *ManifestComparison {
+// CompareManifests compares a previous manifest with a scan made using config.
+func CompareManifests(oldManifest, newManifest *Manifest, config *Config) *ManifestComparison {
 	comparison := &ManifestComparison{oldManifest: oldManifest, newManifest: newManifest}
-	comparison.compare()
+	comparison.compare(config)
 	return comparison
 }
 
@@ -42,7 +42,7 @@ func (comp *ManifestComparison) TotalChecked() int {
 		len(comp.FlaggedPaths)
 }
 
-func (comp *ManifestComparison) compare() {
+func (comp *ManifestComparison) compare(config *Config) {
 	// Don't rerun
 	if comp.complete {
 		return
@@ -61,6 +61,12 @@ func (comp *ManifestComparison) compare() {
 	for path, oldEntry := range comp.oldManifest.Entries {
 		// Handle a matching path entry in new manifest
 		if comp.handleEntry(path, &oldEntry) {
+			continue
+		}
+
+		// Only missing paths can have been excluded by the current scan.
+		// Skip them before they can claim a rename or count as a deletion.
+		if config.isIgnoredManifestPath(path) {
 			continue
 		}
 
