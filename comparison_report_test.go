@@ -13,7 +13,7 @@ func manyPathsComparison(n int) *ManifestComparison {
 	}
 	oldManifest := &Manifest{Entries: oldEntries}
 	newManifest := &Manifest{Entries: map[string]ChecksumRecord{}}
-	return CompareManifests(oldManifest, newManifest)
+	return CompareManifests(oldManifest, newManifest, &Config{})
 }
 
 func pathN(i int) string {

@@ -96,7 +96,7 @@ func (cmd *Scan) Execute(args []string) (err error) {
 	if latestManifest != nil {
 		ts := latestManifest.CreatedAt.Format(manifestNameTimeFormat)
 		cmd.logger.Printf("Comparing to previous manifest from %s\n", ts)
-		comparison = CompareManifests(latestManifest, manifest)
+		comparison = CompareManifests(latestManifest, manifest, config)
 	}
 
 	// Write new manifest
