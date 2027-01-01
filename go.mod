@@ -1,12 +1,12 @@
 module github.com/ggilder/bitrot
 
-go 1.20
+go 1.25.0
 
 require (
 	github.com/jessevdk/go-flags v1.5.0
 	github.com/mitchellh/go-homedir v1.1.0
 	github.com/stretchr/testify v1.8.2
-	golang.org/x/text v0.8.0
+	golang.org/x/text v0.39.0
 )
 
 require (
